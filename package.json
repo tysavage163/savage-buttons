@@ -1,0 +1,37 @@
+{
+  "name": "savage-baileys-buttons",
+  "version": "2.0.0",
+  "description": "Pure, transparent interactive-buttons helper for savage-baileys",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "keywords": [
+    "whatsapp",
+    "baileys",
+    "savage-baileys",
+    "buttons",
+    "interactive-message",
+    "savage-tech"
+  ],
+  "author": "Spencer <Savage Tech>",
+  "license": "MIT",
+  "homepage": "https://github.com/tysavage163/Spencer-Btns",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tysavage163/Spencer-Btns.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tysavage163/Spencer-Btns/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "savage-baileys": "^2.0.0"
+  },
+  "peerDependencies": {
+    "savage-baileys": "^2.0.0"
+  }
+}
