@@ -1,11 +1,11 @@
 <div align="center">
-  <img src="https://files.catbox.moe/7to9pv.jpg" alt="Savage Baileys Logo" width="250" />
-  <h1>Savage Baileys Buttons</h1>
+  <img src="https://files.catbox.moe/si5ztc.jpg" alt="Savage Buttons Logo" width="250" />
+  <h1>Savage Buttons</h1>
   <p>A pure, transparent interactive-buttons helper for <strong>Savage Baileys</strong>.</p>
   <p>Created and maintained by <strong>Spencer (Savage Tech)</strong></p>
   
-  [![npm version](https://img.shields.io/npm/v/savage-baileys-buttons.svg)](https://www.npmjs.com/package/savage-baileys-buttons)
-  [![License](https://img.shields.io/npm/l/savage-baileys-buttons.svg)](https://github.com/tysavage163/Spencer-Btns/blob/main/LICENSE)
+  [![npm version](https://img.shields.io/npm/v/savage-buttons.svg)](https://www.npmjs.com/package/savage-buttons)
+  [![License](https://img.shields.io/npm/l/savage-buttons.svg)](https://github.com/tysavage163/Spencer-Btns/blob/main/LICENSE)
 </div>
 
 ---
@@ -35,4 +35,4 @@ Every line is auditable in under five minutes. If you ever find a line that cont
 ## Install
 
 ```bash
-npm install savage-baileys-buttons savage-baileys
+npm install savage-buttons savage-baileys
