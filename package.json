@@ -2,6 +2,7 @@
   "name": "savage-buttons",
   "version": "2.0.0",
   "description": "Pure, transparent interactive-buttons helper for Savage Baileys",
+  "icon": "https://files.catbox.moe/si5ztc.jpg",
   "type": "module",
   "main": "index.js",
   "exports": {
