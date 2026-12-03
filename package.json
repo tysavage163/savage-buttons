@@ -1,7 +1,7 @@
 {
-  "name": "savage-baileys-buttons",
+  "name": "savage-buttons",
   "version": "2.0.0",
-  "description": "Pure, transparent interactive-buttons helper for savage-baileys",
+  "description": "Pure, transparent interactive-buttons helper for Savage Baileys",
   "type": "module",
   "main": "index.js",
   "exports": {
@@ -11,6 +11,7 @@
     "whatsapp",
     "baileys",
     "savage-baileys",
+    "savage-buttons",
     "buttons",
     "interactive-message",
     "savage-tech"
