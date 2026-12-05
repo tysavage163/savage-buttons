@@ -1,48 +1,44 @@
 const baileys = require('savage-baileys');
-const { generateWAMessageFromContent, proto } = baileys;
+const { generateWAMessageFromContent } = baileys;
 
 const btn = {
-    quick_reply: (text, id = `reply_${Date.now()}`) => ({ name: "quick_reply", buttonParamsJson: JSON.stringify({ display_text: text, id: id }) }),
-    url: (text, url, useWebview = false) => ({ name: "cta_url", buttonParamsJson: JSON.stringify({ display_text: text, url: url, merchant_url: url, use_webview: useWebview }) }),
-    call: (text, phoneNumber) => ({ name: "cta_call", buttonParamsJson: JSON.stringify({ display_text: text, phone_number: phoneNumber }) }),
-    copy: (text, copyCode) => ({ name: "cta_copy", buttonParamsJson: JSON.stringify({ display_text: text, copy_code: copyCode }) }),
-    list: (text, sections) => ({ name: "single_select", buttonParamsJson: JSON.stringify({ title: text, sections: sections }) })
+    url: (display_text, url, merchant_url) => ({ name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text, url, merchant_url: merchant_url || url }) }),
+    copy: (display_text, copy_code) => ({ name: 'cta_copy', buttonParamsJson: JSON.stringify({ display_text, copy_code }) }),
+    call: (display_text, phone_number) => ({ name: 'cta_call', buttonParamsJson: JSON.stringify({ display_text, phone_number }) }),
+    reply: (display_text, id) => ({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text, id }) }),
+    list: (list_button_text, sections) => ({ name: 'single_select', buttonParamsJson: JSON.stringify({ title: list_button_text, sections }) })
 };
 
-
-async function sendButtons(sock, jid, options) {
-    const { title, text, footer, buttons, quoted } = options;
+async function sendButtons(sock, jid, options = {}) {
+    const { text = '', footer = '', title, subtitle, buttons, contextInfo, quoted } = options;
+    const resolvedButtons = buttons || [];
     
-    if (!sock || !jid) throw new Error("Socket and JID are required.");
-    if (!buttons || !Array.isArray(buttons)) throw new Error("Buttons must be an array.");
+    if (!Array.isArray(resolvedButtons) || resolvedButtons.length === 0) {
+        throw new Error('sendButtons requires at least one button');
+    }
 
-    const interactiveMessage = proto.Message.InteractiveMessage.create({
-        header: title ? proto.Message.InteractiveMessage.Header.create({ title: title, hasMediaAttachment: false }) : undefined,
-        body: proto.Message.InteractiveMessage.Body.create({ text: text }),
-        footer: footer ? proto.Message.InteractiveMessage.Footer.create({ text: footer }) : undefined,
-        nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
-            buttons: buttons,
-            messageParamsJson: "{}",
-            messageVersion: 3
-        })
-    });
+    const bodyAndHeader = {
+        header: { title: title || '', subtitle: subtitle || '', hasMediaAttachment: false },
+        ...(text ? { body: { text } } : {}),
+        ...(footer ? { footer: { text: footer } } : {})
+    };
+    
+    if (contextInfo && typeof contextInfo === 'object') {
+        bodyAndHeader.contextInfo = contextInfo;
+    }
 
-    const msg = generateWAMessageFromContent(jid, {
-        viewOnceMessage: {
-            message: {
-                messageContextInfo: {
-                    deviceListMetadata: {},
-                    deviceListMetadataVersion: 2
-                },
-                interactiveMessage: interactiveMessage
-            }
+    const interactiveMessage = {
+        ...bodyAndHeader,
+        nativeFlowMessage: {
+            buttons: resolvedButtons,
+            messageParamsJson: ''
         }
-    }, {
-        userJid: sock.user.id,
-        quoted: quoted
-    });
+    };
 
-    const additionalNodes = [
+    // No viewOnceMessage wrapper -- interactiveMessage goes at the top level.
+    const messageContent = { interactiveMessage };
+
+    const interactiveStanzaNodes = [
         {
             tag: 'biz',
             attrs: {},
@@ -61,19 +57,17 @@ async function sendButtons(sock, jid, options) {
         }
     ];
 
-    if (jid.endsWith('@s.whatsapp.net') || jid.endsWith('@lid')) {
-        additionalNodes.push({
-            tag: 'bot',
-            attrs: { biz_bot: '1' },
-            content: []
-        });
-    }
-
-    await sock.relayMessage(jid, msg.message, { 
-        messageId: msg.key.id,
-        additionalNodes: additionalNodes
+    const fullMessage = generateWAMessageFromContent(jid, messageContent, {
+        quoted,
+        userJid: sock.user?.id
     });
-    return msg;
+
+    await sock.relayMessage(jid, fullMessage.message, {
+        messageId: fullMessage.key.id,
+        additionalNodes: interactiveStanzaNodes
+    });
+
+    return fullMessage;
 }
 
-module.exports = { btn, sendButtons };
+module.exports = { sendButtons, sendInteractiveMessage: sendButtons, btn };
