@@ -1,48 +1,88 @@
-const baileys = require('savage-baileys');
-const { generateWAMessageFromContent, proto } = baileys;
+const { generateWAMessageFromContent, prepareWAMessageMedia } = require('savage-baileys');
 
 const btn = {
-    url: (text, url) => ({ name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: text, url: url, merchant_url: url }) }),
-    copy: (text, code) => ({ name: 'cta_copy', buttonParamsJson: JSON.stringify({ display_text: text, copy_code: code }) }),
-    call: (text, phone) => ({ name: 'cta_call', buttonParamsJson: JSON.stringify({ display_text: text, phone_number: phone }) }),
-    reply: (text, id) => ({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: text, id: id }) })
+    url(display_text, url, merchant_url) {
+        return {
+            name: 'cta_url',
+            buttonParamsJson: JSON.stringify({ display_text, url, merchant_url: merchant_url || url })
+        };
+    },
+    copy(display_text, copy_code) {
+        return {
+            name: 'cta_copy',
+            buttonParamsJson: JSON.stringify({ display_text, copy_code })
+        };
+    },
+    call(display_text, phone_number) {
+        return {
+            name: 'cta_call',
+            buttonParamsJson: JSON.stringify({ display_text, phone_number })
+        };
+    },
+    reply(display_text, id) {
+        return {
+            name: 'quick_reply',
+            buttonParamsJson: JSON.stringify({ display_text, id })
+        };
+    },
+    list(list_button_text, sections) {
+        return {
+            name: 'single_select',
+            buttonParamsJson: JSON.stringify({ title: list_button_text, sections })
+        };
+    }
 };
 
 async function sendButtons(sock, jid, options = {}) {
-    const { title, text, footer, buttons, quoted, aimode = false } = options;
+    const { text = '', footer = '', title, subtitle, buttons, interactiveButtons, contextInfo, quoted, image } = options;
+    const resolvedButtons = buttons || interactiveButtons || [];
 
-    if (!Array.isArray(buttons) || buttons.length === 0) {
-        throw new Error('sendButtons requires at least one button');
+    if (!Array.isArray(resolvedButtons) || resolvedButtons.length === 0) {
+        throw new Error('savage-buttons: sendButtons requires at least one button');
     }
 
-    const interactiveMessage = proto.Message.InteractiveMessage.create({
-        header: title ? proto.Message.InteractiveMessage.Header.create({ title, hasMediaAttachment: false }) : undefined,
-        body: proto.Message.InteractiveMessage.Body.create({ text }),
-        footer: footer ? proto.Message.InteractiveMessage.Footer.create({ text: footer }) : undefined,
-        nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
-            buttons: buttons,
-            messageParamsJson: '',
-            messageVersion: 3
-        })
-    });
-
-    const msg = generateWAMessageFromContent(jid, {
-        viewOnceMessage: {
-            message: {
-                messageContextInfo: {
-                    deviceListMetadata: {},
-                    deviceListMetadataVersion: 2
-                },
-                interactiveMessage: interactiveMessage
-            }
+    for (const b of resolvedButtons) {
+        if (!b || typeof b.name !== 'string' || typeof b.buttonParamsJson !== 'string') {
+            throw new Error('savage-buttons: each button needs { name, buttonParamsJson }');
         }
-    }, {
-        userJid: sock.user.id,
-        quoted: quoted
-    });
+    }
 
-    // The exact binary nodes gifted-btns injects
-    const additionalNodes = [
+    let header = { title: title || '', subtitle: subtitle || '', hasMediaAttachment: false };
+    
+    if (image) {
+        const media = await prepareWAMessageMedia(
+            { image: typeof image === 'string' ? { url: image } : image },
+            { upload: sock.waUploadToServer }
+        );
+        header = {
+            title: title || '',
+            subtitle: subtitle || '',
+            hasMediaAttachment: true,
+            imageMessage: media.imageMessage
+        };
+    }
+
+    const bodyAndHeader = {
+        header,
+        ...(text ? { body: { text } } : {}),
+        ...(footer ? { footer: { text: footer } } : {})
+    };
+
+    if (contextInfo && typeof contextInfo === 'object') {
+        bodyAndHeader.contextInfo = contextInfo;
+    }
+
+    const interactiveMessage = {
+        ...bodyAndHeader,
+        nativeFlowMessage: {
+            buttons: resolvedButtons,
+            messageParamsJson: ''
+        }
+    };
+
+    const messageContent = { interactiveMessage };
+
+    const interactiveStanzaNodes = [
         {
             tag: 'biz',
             attrs: {},
@@ -58,21 +98,17 @@ async function sendButtons(sock, jid, options = {}) {
         }
     ];
 
-    // Add the bot node for private chats (like .owner or .stats)
-    if (jid.endsWith('@s.whatsapp.net') || jid.endsWith('@lid')) {
-        additionalNodes.push({
-            tag: 'bot',
-            attrs: { biz_bot: aimode ? '1' : '0' },
-            content: []
-        });
-    }
-
-    await sock.relayMessage(jid, msg.message, {
-        messageId: msg.key.id,
-        additionalNodes: additionalNodes
+    const fullMessage = generateWAMessageFromContent(jid, messageContent, {
+        quoted,
+        userJid: sock.user?.id
     });
 
-    return msg;
+    await sock.relayMessage(jid, fullMessage.message, {
+        messageId: fullMessage.key.id,
+        additionalNodes: interactiveStanzaNodes
+    });
+
+    return fullMessage;
 }
 
-module.exports = { btn, sendButtons };
+module.exports = { sendButtons, sendInteractiveMessage: sendButtons, btn };
