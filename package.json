@@ -3,10 +3,13 @@
   "version": "2.0.0",
   "description": "Pure, transparent interactive-buttons helper for Savage Baileys",
   "icon": "https://files.catbox.moe/si5ztc.jpg",
-  "type": "module",
-  "main": "index.js",
+  "type": "commonjs",
+  "main": "./index.cjs",
   "exports": {
-    ".": "./index.js"
+    ".": {
+      "import": "./index.mjs",
+      "require": "./index.cjs"
+    }
   },
   "keywords": [
     "whatsapp",
